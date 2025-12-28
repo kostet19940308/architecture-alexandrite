@@ -1,0 +1,64 @@
+@startuml
+!theme plain
+title Кеширование в системе Александрит
+
+actor "Пользователь" as User
+participant "MES" as MES
+participant "Redis" as Redis
+database "Database" as DB
+
+== Чтение списка заказов (первый запрос) ==
+
+User -> MES: Запрос списка заказов
+activate MES
+
+MES -> Redis: Проверка кеша
+activate Redis
+Redis --> MES: Кеш не найден
+deactivate Redis
+
+MES -> DB: Запрос списка заказов
+activate DB
+DB --> MES: Список заказов
+deactivate DB
+
+MES -> Redis: Сохранение в кеш
+activate Redis
+Redis --> MES: Подтверждение сохранения
+deactivate Redis
+
+MES --> User: Возврат списка заказов
+deactivate MES
+
+== Чтение списка заказов (кеш попадание) ==
+
+User -> MES: Запрос списка заказов
+activate MES
+
+MES -> Redis: Проверка кеша
+activate Redis
+Redis --> MES: Данные из кеша
+deactivate Redis
+
+MES --> User: Возврат списка заказов
+deactivate MES
+
+== Изменение статуса заказа ==
+
+User -> MES: Изменение статуса заказа
+activate MES
+
+MES -> DB: Обновление статуса заказа
+activate DB
+DB --> MES: Подтверждение обновления
+deactivate DB
+
+MES -> Redis: Удаление кеша по ключу заказа
+activate Redis
+Redis --> MES: Подтверждение удаления
+deactivate Redis
+
+MES --> User: Подтверждение изменения статуса
+deactivate MES
+
+@enduml
